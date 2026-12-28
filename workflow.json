@@ -1,0 +1,383 @@
+{
+  "name": "Müşteri E-posta Otomasyonu",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Listeyi oku\nHer gün 09:42. Tablo kimliği, test modu ve metinlerdeki değişken bilgiler **Ayarlar** düğümünde.",
+        "width": 660,
+        "height": 500,
+        "color": 7
+      },
+      "id": "14dfa4fc-a40a-596d-8e09-53fb35279227",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Kime, ne gönderilecek?\nİzni olmayanlar ve bu durum için e-postasını almış olanlar elenir.",
+        "width": 420,
+        "height": 500,
+        "color": 7
+      },
+      "id": "69eb7132-7a22-532f-91bf-c3aa500debc3",
+      "name": "Not 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Gönder ve işaretle\nHer gönderimden hemen sonra tabloya tarih yazılır. Gönderilemeyen kişi işaretlenmez, ertesi gün yeniden denenir.",
+        "width": 900,
+        "height": 500,
+        "color": 7
+      },
+      "id": "66e67255-0e9b-5ffc-91b2-bdb300aeac78",
+      "name": "Not 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "42 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "13559405-e767-540f-890b-c43f00e8e161",
+      "name": "Her Gün 09.42",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "adaee3ff-99ef-5f7c-b847-6804f6b2b58b",
+              "name": "tabloKimligi",
+              "value": "GOOGLE_SHEETS_TABLO_KIMLIGI",
+              "type": "string"
+            },
+            {
+              "id": "56b724c2-a62a-5e36-8d76-1c4e49fcec2d",
+              "name": "sayfaAdi",
+              "value": "Sayfa1",
+              "type": "string"
+            },
+            {
+              "id": "80e1197a-265c-5898-8689-eedb1aeff50f",
+              "name": "testModu",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "c4a8d0c0-5edd-5233-b6ec-b113ddc4e5f6",
+              "name": "testEposta",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "d89426d0-1728-5743-af7b-6a7078093fe3",
+              "name": "okulAdi",
+              "value": "Örnek Dil Okulu",
+              "type": "string"
+            },
+            {
+              "id": "7d53a8ea-0f2d-59aa-b550-a2cb9f9123e3",
+              "name": "siteAdresi",
+              "value": "https://example.com",
+              "type": "string"
+            },
+            {
+              "id": "3432f553-50db-508e-81a7-2273c950f570",
+              "name": "blogBasligi",
+              "value": "Günlük İngilizce Konuşma Kalıpları",
+              "type": "string"
+            },
+            {
+              "id": "f741dfe2-94a2-5945-88b6-6ef658ed18bc",
+              "name": "blogAdresi",
+              "value": "https://example.com/blog",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "8dba944b-ebc1-5a95-b9b6-2d1d9e57fc3f",
+      "name": "Ayarlar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Ayarlar').first().json.tabloKimligi }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Ayarlar').first().json.sayfaAdi }}"
+        },
+        "options": {}
+      },
+      "id": "5d340a77-688e-5f04-af27-89069b6d6856",
+      "name": "Müşteri Listesini Oku",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        420,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ayar = $('Ayarlar').first().json;\nif (ayar.testModu && !ayar.testEposta) {\n  throw new Error('Test modu açık: Ayarlar düğümündeki testEposta alanını doldurun.');\n}\n\n// Her durum icin sablon. {ad} alicinin ilk adiyla degistirilir.\n// tekrarGun: 0 ise kisi bu durumdayken yalnizca bir kez gonderilir.\nconst SABLONLAR = {\n  'Deneme Dersi Aldı Ama Satın Almadı': {\n    konu: 'Deneme dersiniz sonrası kayıt imkanları',\n    metin: `Geçtiğimiz günlerde katıldığınız deneme dersinin faydalı geçtiğini umuyoruz.\\n\\nProgramımıza kayıt olarak düzenli derslerden yararlanabilirsiniz:\\n${ayar.siteAdresi}`,\n    tekrarGun: 0,\n  },\n  'Formu Doldurdu Ama Deneme Almadı': {\n    konu: 'Ücretsiz deneme dersiniz sizi bekliyor',\n    metin: `Web sitemiz üzerinden bizimle iletişime geçtiniz, ancak henüz ücretsiz deneme dersinizi planlamadınız.\\n\\nSize uygun gün ve saati buradan seçebilirsiniz:\\n${ayar.siteAdresi}`,\n    tekrarGun: 0,\n  },\n  'Deneme Dersi Aldı ve Satın Aldı (Aktif Öğrenci)': {\n    konu: 'Aramıza hoş geldiniz',\n    metin: 'Kaydınız için teşekkür ederiz. Öğrenme yolculuğunuzun keyifli ve verimli geçmesini dileriz.\\n\\nSorularınız için bu e-postayı yanıtlayabilirsiniz.',\n    tekrarGun: 0,\n  },\n  'Formu Doldurdu Ama Hiç Yanıt Vermedi': {\n    konu: 'Talebinizle ilgili bilgilendirme',\n    metin: `Başvurunuzu aldık, ancak size henüz ulaşamadık.\\n\\nHâlâ ilgileniyorsanız bu e-postayı yanıtlayabilir veya deneme dersinizi buradan planlayabilirsiniz:\\n${ayar.siteAdresi}`,\n    tekrarGun: 0,\n  },\n  'Blog Abonesi': {\n    konu: 'Haftalık İngilizce ipuçlarınız',\n    metin: `Bu haftanın yazısı: ${ayar.blogBasligi}\\n${ayar.blogAdresi}`,\n    tekrarGun: 7,\n  },\n};\n\nconst bugun = $now.startOf('day');\nconst metin = (deger) => String(deger ?? '').trim();\nconst gorulen = new Set();\nconst gonderilecek = [];\n\nfor (const { json: satir } of $input.all()) {\n  const eposta = metin(satir['Email']);\n  const durum = metin(satir['Durum']);\n  const sablon = SABLONLAR[durum];\n\n  if (!sablon || metin(satir['E-posta İzni']) !== 'Evet') continue;\n  if (!/^[^\\s@=]+@[^\\s@]+\\.[^\\s@]+$/.test(eposta) || gorulen.has(eposta.toLowerCase())) continue;\n  gorulen.add(eposta.toLowerCase());\n\n  // Durum son gonderimden bu yana degismediyse tekrar kurali uygulanir.\n  const sonTarih = metin(satir['Son Gönderim Tarihi']);\n  if (sonTarih && metin(satir['Son Gönderilen Durum']) === durum) {\n    if (!sablon.tekrarGun) continue;\n    const gecenGun = bugun.diff(DateTime.fromISO(sonTarih, { zone: $now.zone }), 'days').days;\n    if (!(gecenGun >= sablon.tekrarGun)) continue;\n  }\n\n  const ad = metin(satir['Ad Soyad']).split(/\\s+/)[0];\n  gonderilecek.push({\n    json: {\n      tabloEposta: satir['Email'],\n      durum,\n      gonderimTarihi: bugun.toISODate(),\n      alici: ayar.testModu ? ayar.testEposta : eposta,\n      konu: ayar.testModu ? `[TEST: ${eposta}] ${sablon.konu}` : sablon.konu,\n      mesaj: `Merhaba${ad ? ` ${ad}` : ''},\\n\\n${sablon.metin}\\n\\nSevgilerimizle,\\n${ayar.okulAdi}\\n\\nBu e-postaları almak istemiyorsanız \"iptal\" yazarak yanıtlamanız yeterlidir.`,\n    },\n  });\n}\n\nreturn gonderilecek;"
+      },
+      "id": "76581118-b137-5f85-bfd5-dd94d1faa4ee",
+      "name": "Gönderilecekleri Belirle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "50e14bfb-da86-5268-8189-0163b113b1cd",
+      "name": "Sırayla Gönder",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.alici }}",
+        "subject": "={{ $json.konu }}",
+        "emailType": "text",
+        "message": "={{ $json.mesaj }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1b81e982-2963-5dce-adfd-3bf45bdc7ca5",
+      "name": "E-posta Gönder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1380,
+        180
+      ],
+      "onError": "continueErrorOutput",
+      "webhookId": "46d8a74d-6c04-5515-8502-b5bb54756cbd"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Ayarlar').first().json.tabloKimligi }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Ayarlar').first().json.sayfaAdi }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "value": {
+            "Email": "={{ $('Sırayla Gönder').item.json.tabloEposta }}",
+            "Son Gönderim Tarihi": "={{ $('Sırayla Gönder').item.json.gonderimTarihi }}",
+            "Son Gönderilen Durum": "={{ $('Sırayla Gönder').item.json.durum }}"
+          },
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Son Gönderim Tarihi",
+              "displayName": "Son Gönderim Tarihi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Son Gönderilen Durum",
+              "displayName": "Son Gönderilen Durum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "023ae04a-bf97-5008-bf1e-5a9c8d1766bc",
+      "name": "Gönderimi Tabloya Yaz",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Her Gün 09.42": {
+      "main": [
+        [
+          {
+            "node": "Ayarlar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ayarlar": {
+      "main": [
+        [
+          {
+            "node": "Müşteri Listesini Oku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Müşteri Listesini Oku": {
+      "main": [
+        [
+          {
+            "node": "Gönderilecekleri Belirle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gönderilecekleri Belirle": {
+      "main": [
+        [
+          {
+            "node": "Sırayla Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sırayla Gönder": {
+      "main": [
+        [],
+        [
+          {
+            "node": "E-posta Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-posta Gönder": {
+      "main": [
+        [
+          {
+            "node": "Gönderimi Tabloya Yaz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sırayla Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gönderimi Tabloya Yaz": {
+      "main": [
+        [
+          {
+            "node": "Sırayla Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul"
+  },
+  "active": false
+}
